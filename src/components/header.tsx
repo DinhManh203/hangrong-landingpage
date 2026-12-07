@@ -5,11 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import {
-  CartoonDownloadIcon,
-  CartoonMenuIcon,
-  CartoonSoundIcon,
-} from "@/components/cartoon-icons";
+import { CartoonDownloadIcon, CartoonMenuIcon } from "@/components/cartoon-icons";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +22,6 @@ const GLASS_CONTROL_CLASS =
 export function Header() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [muted, setMuted] = useState(false);
   const [hoveredHref, setHoveredHref] = useState<string | null>(null);
   const activeHref = pathname === "/lien-he" ? "/lien-he" : pathname === "/" ? "/" : null;
   const highlightedHref = hoveredHref ?? activeHref;
@@ -99,18 +94,6 @@ export function Header() {
         </MotionConfig>
 
         <div className="flex items-center justify-end gap-2.5">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => setMuted((prev) => !prev)}
-            aria-label={muted ? "Bật âm thanh" : "Tắt âm thanh"}
-            aria-pressed={!muted}
-            className={cn("size-11 cursor-pointer", GLASS_CONTROL_CLASS)}
-          >
-            <CartoonSoundIcon muted={muted} className="size-5" />
-          </Button>
-
           <Link
             href="/#tai-xuong"
             className={cn(

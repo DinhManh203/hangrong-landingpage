@@ -73,13 +73,14 @@ class SakugaProgress extends fx.Base {
     const was = this.p; if (!this.doneAt && this.p < this.goal) this.p = Math.min(this.goal, this.p + dt * clamp((this.goal - this.p) * 3, 0.12, 0.9));
     this.spd = lerp(this.spd, dt > 0 ? (this.p - was) / dt : 0, Math.min(1, dt * 8));
     const b = at(this.bar), L = b.x - b.w / 2, lead = L + 4 + (b.w - 8) * this.p, top = b.y - b.h / 2, p = this.p, spd = this.spd;
+    const riderW = innerWidth >= 640 ? 128 : 112, rearWheelX = L + p * Math.max(0, b.w - riderW) + riderW * 0.44, rearWheelY = top - 62;
     if (!this.doneAt && this.vis) {
-      if (p > 0.06 && spd > 0.02) { this.acc += dt * (4 + spd * 60);   // wisps torn off the back of the cloud, and the lines of its speed
+      if (p > 0.06 && spd > 0.02) { this.acc += dt * (4 + spd * 60);   // wisps torn off the back of the cloud, speed lines, and sparks under the rear wheel
         while (this.acc > 1) { this.acc -= 1; const S = 10 + 25 * Math.sqrt(p);
           if (Math.random() < 0.5) puff(lead - S * rnd(0.9, 1.6), top - S * rnd(0.1, 0.9), { size: rnd(3, 5.5) + p * 3, n: 2, vx: -rnd(40, 90), vy: rnd(-12, 4), life: rnd(0.4, 0.7) });
           else lines(lead - S * 1.4, top - S * rnd(0.2, 1.3), { n: 1, dir: Math.PI, len: 30 + spd * 160, spread: 3, life: 0.3 });
-          if (Math.random() < 0.16) ticks(lead + S * 1.1, top - S * 1.5, { dir: -0.7, n: 3, r: 4, len: 8, life: 0.35 }); } }
-      if (!this.said && p > 0.3 && p < 0.9) { this.said = true; ticks(b.x + 52, top - 44, { dir: -0.5, n: 2, r: 4, len: 10, life: 0.6 }); ticks(L + 8, top - 28, { dir: Math.PI + 0.3, n: 2, r: 4, len: 10, life: 0.6 }); }
+          if (Math.random() < 0.24) ticks(rearWheelX, rearWheelY, { dir: Math.PI + 0.42, n: 3, r: 4, len: 9, life: 0.38 }); } }
+      if (!this.said && p > 0.3 && p < 0.9) { this.said = true; ticks(rearWheelX, rearWheelY, { dir: Math.PI + 0.42, n: 3, r: 4, len: 10, life: 0.55 }); }
     }
     if (!this.doneAt && p >= 1) {   // the end: a burst behind the bar, clouds all round
       this.doneAt = this.t; const R = b.x + b.w / 2;

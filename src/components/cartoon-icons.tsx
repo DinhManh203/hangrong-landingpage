@@ -139,3 +139,105 @@ export function CartoonPlayIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+export function CartoonPauseIcon({ className }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={cn("shrink-0 transition-transform duration-200 group-hover:scale-110", className)}
+    >
+      <path
+        d="M8.5 6.2v11.6M15.5 6.2v11.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function CartoonStopIcon({ className }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={cn("shrink-0 transition-transform duration-200 group-hover:scale-110", className)}
+    >
+      <rect
+        x="6.5"
+        y="6.5"
+        width="11"
+        height="11"
+        rx="2.6"
+        fill="currentColor"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function CartoonReplayIcon({ className }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={cn(
+        "shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-12",
+        className
+      )}
+    >
+      <path
+        d="M6.2 8.2A7.2 7.2 0 1 1 5.4 14.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+      <path
+        d="M4.2 4.8v4.6h4.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function CartoonFullscreenIcon({
+  fullscreen,
+  className,
+}: IconProps & { fullscreen?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={cn("shrink-0 transition-transform duration-200 group-hover:scale-110", className)}
+    >
+      {fullscreen ? (
+        <path
+          d="M9.2 4.8v4.4H4.8M14.8 4.8v4.4h4.4M9.2 19.2v-4.4H4.8M14.8 19.2v-4.4h4.4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ) : (
+        <path
+          d="M4.8 9.2V4.8h4.4M19.2 9.2V4.8h-4.4M4.8 14.8v4.4h4.4M19.2 14.8v4.4h-4.4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+    </svg>
+  );
+}
