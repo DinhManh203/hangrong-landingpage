@@ -8,8 +8,7 @@
 // With the demo attribute it plays a load by itself, on a loop.
 (() => {
 function component(fx) {
-const { Spring, clamp, lerp, rnd, at, esc, persist, blob, shape, puff, lines, ticks, burst, shards } = fx;
-const LOBES = [[0, -0.95, 1], [0.78, -0.55, 0.74], [-0.72, -0.78, 0.72], [0.36, -1.7, 0.7], [-0.4, -1.62, 0.62], [1.1, -1.32, 0.52], [-1.18, -0.28, 0.52], [0.62, 0.3, 0.5], [-0.86, 0.5, 0.52], [-1.5, 0.82, 0.38], [-2.05, 1.0, 0.24], [0.16, 0.72, 0.4]];
+const { Spring, clamp, lerp, rnd, at, esc, persist, blob, shape, ticks } = fx;
 
 class SakugaProgress extends fx.Base {
   static observedAttributes = ['value', 'label'];
@@ -37,9 +36,8 @@ class SakugaProgress extends fx.Base {
   setup() {
     this.box = this.$('.prog'); this.bar = this.$('.bar'); this.pct = this.$('.pct'); this.back = this.backLayer();
     this.p = 0; this.goal = clamp(+this.getAttribute('value') || 0); this.doneAt = 0; this.said = false; this.t = 0; this.acc = 0; this.spd = 0; this.lastPct = ''; this.vis = false;
-    this.lobes = LOBES.map(([x, y, r], i) => ({ x, y, r, ph: rnd(6.28), w: rnd(1.4, 2.6), i }));
     this.peb = [0.14, 0.31, 0.5, 0.69, 0.87].map((u) => ({ u, s: rnd(3.4, 5.6), ph: rnd(6.28), rot: rnd(-0.5, 0.5), lift: new Spring(0, 70, 7), pts: [[-1, 0.4], [-0.5, -0.8], [0.5, -1], [1, 0.1], [0.3, 0.9]].map(([x, y]) => [x * rnd(0.8, 1.2), y * rnd(0.8, 1.2)]) }));
-    this.size = new Spring(0, 90, 13); this.lag = new Spring(0, 120, 16); this.ck = new Spring(0, 260, 13); this.tag = new Spring(1, 500, 13); this.rest = new Spring(0, 160, 14);
+    this.ck = new Spring(0, 260, 13); this.tag = new Spring(1, 500, 13); this.rest = new Spring(0, 160, 14);
     this.box.addEventListener('click', () => { if (this.hasAttribute('demo')) this.reset(); });
   }
   connectedCallback() { super.connectedCallback(); if (this.ready && !this.layer) this.layer = persist((k, tt, dt) => this.paint(tt, dt)); }
@@ -57,9 +55,6 @@ class SakugaProgress extends fx.Base {
     }
     this.rest.to = done ? 1 : 0; const rs = Math.max(0, this.rest.step(dt));   // the two small clouds left on the ground when it is over
     if (rs > 0.02) for (const [x, d] of [[L + 34, -1], [R - 40, 1]]) { blob([[x, gy - 9 * rs, 8 * rs], [x + 8 * d, gy - 6 * rs, 6 * rs], [x - 6 * d, gy - 5 * rs, 5.5 * rs], [x + 2 * d, gy - 15 * rs, 5.5 * rs]].map(([cx, cyy, r], n) => [cx, cyy, r * (1 + Math.sin(tt * 3 + n) * 0.06)]), 1.3, true, { lx: 1, arcs: true }); g.strokeStyle = P.line; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x + d * 18, gy - 6); g.lineTo(x + d * 25, gy - 6); g.moveTo(x + d * 19, gy - 1.5); g.lineTo(x + d * 23, gy - 1.5); g.stroke(); }
-    this.size.to = done || p < 0.015 ? 0 : 10 + 25 * Math.sqrt(p); this.lag.to = this.spd; const S = Math.max(0, this.size.step(dt)), drag = this.lag.step(dt);   // the cloud
-    if (S > 0.6) blob(this.lobes.map((l) => { const boil = 1 + 0.16 * Math.sin(tt * l.w + l.ph), roll = 0.82 + 0.22 * Math.sin(tt * 2.6 - l.i * 0.9);   // lobes swell in turn, so it reads as rolling forward
-      return [lead + 3 + (l.x + Math.cos(tt * l.w * 0.7 + l.ph) * 0.1 - drag * 1.6 * Math.max(0, -l.y) * 0.5) * S, cy - 3 + (l.y + Math.sin(tt * l.w * 0.7 + l.ph) * 0.1) * S, l.r * S * boil * roll]; }), 1.6, true, { lx: 1, arcs: true, deep: 1.7 });
     this.ck.to = done ? 1 : 0; const c = Math.max(0, this.ck.step(dt));   // the check
     if (c > 0.02) { const x = b.x + 4, y = cy - b.h / 2 - 56; g.save(); g.translate(x, y); g.rotate((1 - c) * -0.5); g.scale(c, c);
       g.save(); g.strokeStyle = P.accent; g.lineWidth = 9; g.lineJoin = 'miter'; g.lineCap = 'butt'; g.beginPath(); g.moveTo(-28, 2); g.lineTo(-8, 22); g.lineTo(30, -26); g.stroke();
@@ -72,20 +67,16 @@ class SakugaProgress extends fx.Base {
     if (demo && !this.doneAt) this.goal = Math.min(1, this.goal + dt * (0.14 + 0.115 * Math.sin(this.t * 2.1) + 0.07 * Math.sin(this.t * 4.7)));   // it loads in surges, not at one speed
     const was = this.p; if (!this.doneAt && this.p < this.goal) this.p = Math.min(this.goal, this.p + dt * clamp((this.goal - this.p) * 3, 0.12, 0.9));
     this.spd = lerp(this.spd, dt > 0 ? (this.p - was) / dt : 0, Math.min(1, dt * 8));
-    const b = at(this.bar), L = b.x - b.w / 2, lead = L + 4 + (b.w - 8) * this.p, top = b.y - b.h / 2, p = this.p, spd = this.spd;
+    const b = at(this.bar), L = b.x - b.w / 2, top = b.y - b.h / 2, p = this.p, spd = this.spd;
     const riderW = innerWidth >= 640 ? 128 : 112, rearWheelX = L + p * Math.max(0, b.w - riderW) + riderW * 0.44, rearWheelY = top - 62;
     if (!this.doneAt && this.vis) {
-      if (p > 0.06 && spd > 0.02) { this.acc += dt * (4 + spd * 60);   // wisps torn off the back of the cloud, speed lines, and sparks under the rear wheel
-        while (this.acc > 1) { this.acc -= 1; const S = 10 + 25 * Math.sqrt(p);
-          if (Math.random() < 0.5) puff(lead - S * rnd(0.9, 1.6), top - S * rnd(0.1, 0.9), { size: rnd(3, 5.5) + p * 3, n: 2, vx: -rnd(40, 90), vy: rnd(-12, 4), life: rnd(0.4, 0.7) });
-          else lines(lead - S * 1.4, top - S * rnd(0.2, 1.3), { n: 1, dir: Math.PI, len: 30 + spd * 160, spread: 3, life: 0.3 });
+      if (p > 0.06 && spd > 0.02) { this.acc += dt * (4 + spd * 60);   // sparks under the rear wheel without bar smoke clouds
+        while (this.acc > 1) { this.acc -= 1;
           if (Math.random() < 0.24) ticks(rearWheelX, rearWheelY, { dir: Math.PI + 0.42, n: 3, r: 4, len: 9, life: 0.38 }); } }
       if (!this.said && p > 0.3 && p < 0.9) { this.said = true; ticks(rearWheelX, rearWheelY, { dir: Math.PI + 0.42, n: 3, r: 4, len: 10, life: 0.55 }); }
     }
-    if (!this.doneAt && p >= 1) {   // the end: a burst behind the bar, clouds all round
-      this.doneAt = this.t; const R = b.x + b.w / 2;
-      if (this.vis) { burst(R - 74, b.y, { r: 84, spikes: 14, life: 0.5, layer: this.back }); burst(R - 60, b.y, { r: 38, life: 0.3 }); shards(R - 60, b.y, { n: 10, speed: 240, size: 6.5, life: 0.85, arc: 6.28 });
-        for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28 + rnd(0.5); puff(R - 70 + Math.cos(a) * 70, b.y + Math.sin(a) * 34, { size: rnd(8, 12), n: 4, vx: Math.cos(a) * 44, vy: Math.sin(a) * 28 - 8, life: rnd(0.6, 1) }); } }
+    if (!this.doneAt && p >= 1) {
+      this.doneAt = this.t;
       this.tag.x = 1.35; this.emit('sakuga:done');
     } else if (demo && this.doneAt && this.t - this.doneAt > 3.6) this.reset();
     const n = this.doneAt ? 100 : Math.floor(p * 100), key = this.doneAt ? (this.getAttribute('done-label') || 'Complete ✓') : n + '%';
