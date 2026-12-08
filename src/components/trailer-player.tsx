@@ -11,16 +11,14 @@ import {
   CartoonStopIcon,
 } from "@/components/cartoon-icons";
 import { Button } from "@/components/ui/button";
+import { DEFAULT_SITE_CONFIG } from "@/lib/default-site-config";
+import type { HomeConfig } from "@/lib/site-config-schema";
 import { cn } from "@/lib/utils";
 
 type PlaybackStatus = "stopped" | "loading" | "playing" | "paused" | "ended";
 
-const TRAILER_SRC = "/videos/rick_roll_.mp4";
-// Reveal right after PaperPlaneFlight's 4.4s flight exits off-screen
-const ENTRANCE_DELAY_MS = 4500;
-
 const CONTROL_BTN_CLASS =
-  "group size-9 sm:size-10 cursor-pointer rounded-full border border-white/75 bg-black/25 text-white shadow-[0_2px_8px_rgba(0,0,0,0.28)] transition-all hover:-translate-y-0.5 hover:bg-white/20 hover:text-[#fde68a] active:translate-y-0 dark:hover:bg-white/20";
+  "group size-9 sm:size-10 cursor-pointer rounded-full border border-white/75 bg-black/25 text-white shadow-[0_2px_8px_rgba(0,0,0,0.28)] transition-all hover:-translate-y-0.5 hover:bg-white/20 hover:text-[var(--fs-accent,#fde68a)] active:translate-y-0 dark:hover:bg-white/20";
 
 const SLIDER_CLASS =
   "h-2 cursor-pointer appearance-none rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fde68a] [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:bg-[#fde68a] [&::-webkit-slider-thumb]:shadow-[0_1px_5px_rgba(0,0,0,0.45)] [&::-webkit-slider-thumb]:transition-transform hover:[&::-webkit-slider-thumb]:scale-120 [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:bg-[#fde68a]";
@@ -33,9 +31,17 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, "0")}`;
 }
 
-export function TrailerPlayer() {
+export interface TrailerPlayerProps {
+  config?: HomeConfig;
+  instantReveal?: boolean;
+}
+
+export function TrailerPlayer({
+  config = DEFAULT_SITE_CONFIG.home,
+  instantReveal = false,
+}: TrailerPlayerProps) {
   const reducedMotion = useReducedMotion();
-  const [delayElapsed, setDelayElapsed] = useState(false);
+  const [delayElapsed, setDelayElapsed] = useState(instantReveal || config.entranceDelayMs === 0);
   const [status, setStatus] = useState<PlaybackStatus>("stopped");
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -48,7 +54,7 @@ export function TrailerPlayer() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const idleTimerRef = useRef<number | null>(null);
 
-  const revealed = Boolean(reducedMotion) || delayElapsed;
+  const revealed = Boolean(reducedMotion) || instantReveal || config.entranceDelayMs === 0 || delayElapsed;
   const isPlaying = status === "playing";
   const isActivelyTryingToPlay = status === "playing" || status === "loading";
   const progressPct =
@@ -209,12 +215,12 @@ export function TrailerPlayer() {
   }
 
   useEffect(() => {
-    if (reducedMotion) return;
+    if (reducedMotion || instantReveal || config.entranceDelayMs <= 0) return;
     const timer = window.setTimeout(() => {
       setDelayElapsed(true);
-    }, ENTRANCE_DELAY_MS);
+    }, config.entranceDelayMs);
     return () => window.clearTimeout(timer);
-  }, [reducedMotion]);
+  }, [config.entranceDelayMs, instantReveal, reducedMotion]);
 
   useEffect(() => {
     function handleFullscreenChange() {
@@ -257,7 +263,7 @@ export function TrailerPlayer() {
         >
           <video
             ref={videoRef}
-            src={TRAILER_SRC}
+            src={config.trailerSrc}
             preload="none"
             playsInline
             disablePictureInPicture
@@ -306,7 +312,7 @@ export function TrailerPlayer() {
                   type="button"
                   variant="ghost"
                   onClick={playVideo}
-                  className="group h-12 cursor-pointer gap-2.5 rounded-full border border-white/85 bg-[#0a2d5c]/80 px-7 text-lg font-bold tracking-[0.02em] text-white shadow-[0_4px_14px_rgba(0,0,0,0.45)] transition-all hover:scale-[1.03] hover:bg-white/20 hover:text-[#fde68a] active:scale-[0.98] sm:text-xl dark:hover:bg-white/20"
+                  className="group h-12 cursor-pointer gap-2.5 rounded-full border border-white/85 bg-[#0a2d5c]/80 px-7 text-lg font-bold tracking-[0.02em] text-white shadow-[0_4px_14px_rgba(0,0,0,0.45)] transition-all hover:scale-[1.03] hover:bg-white/20 hover:text-[var(--fs-accent,#fde68a)] active:scale-[0.98] sm:text-xl dark:hover:bg-white/20"
                 >
                   {status === "ended" ? (
                     <CartoonReplayIcon className="size-5" />
@@ -315,10 +321,10 @@ export function TrailerPlayer() {
                   )}
                   <span>
                     {status === "ended"
-                      ? "Phát lại"
+                      ? config.replayOverlayLabel
                       : status === "paused"
-                        ? "Tiếp tục phát"
-                        : "Xem Trailer"}
+                        ? config.pauseOverlayLabel
+                        : config.playButtonLabel}
                   </span>
                 </Button>
               )}
@@ -327,6 +333,14 @@ export function TrailerPlayer() {
         </div>
 
         <div
+          style={
+            isFullscreen
+              ? undefined
+              : {
+                  backgroundImage:
+                    "linear-gradient(to right, var(--fs-sky-from, #0e4990), var(--fs-sky-via, #1c5ca4), var(--fs-sky-to, #2770b4))",
+                }
+          }
           className={cn(
             "z-20 flex flex-col gap-2.5 border-t border-white/20 bg-linear-to-r from-[#0e4990] via-[#1c5ca4] to-[#2770b4] px-3.5 py-2.5 transition-opacity duration-200 sm:px-5 sm:py-3",
             isFullscreen &&
@@ -344,7 +358,7 @@ export function TrailerPlayer() {
             onChange={(event) => seekTo(Number(event.currentTarget.value))}
             aria-label="Thanh thời lượng video"
             style={{
-              background: `linear-gradient(to right, #fde68a ${progressPct}%, rgba(255,255,255,0.28) ${progressPct}%)`,
+              background: `linear-gradient(to right, var(--fs-accent, #fde68a) ${progressPct}%, rgba(255,255,255,0.28) ${progressPct}%)`,
             }}
             className={cn(SLIDER_CLASS, "w-full disabled:cursor-default disabled:opacity-50")}
           />
@@ -406,7 +420,7 @@ export function TrailerPlayer() {
                   onChange={(event) => handleVolumeChange(Number(event.currentTarget.value))}
                   aria-label="Âm lượng"
                   style={{
-                    background: `linear-gradient(to right, #fde68a ${volumePct}%, rgba(255,255,255,0.28) ${volumePct}%)`,
+                    background: `linear-gradient(to right, var(--fs-accent, #fde68a) ${volumePct}%, rgba(255,255,255,0.28) ${volumePct}%)`,
                   }}
                   className={cn(SLIDER_CLASS, "hidden w-20 sm:block")}
                 />

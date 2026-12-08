@@ -20,9 +20,19 @@ const INITIAL_FORM: FormState = {
 };
 
 const FIELD_CLASS =
-  "w-full rounded-2xl border-2 border-[#4a2511]/35 bg-white px-4 py-2.5 text-base text-[#4a2511] placeholder:text-[#9c7a5c] transition-colors focus:border-[#4a2511] focus:outline-none focus:ring-3 focus:ring-[#f59e0b]/40";
+  "w-full rounded-2xl border-2 border-[color:var(--fs-ink,#4a2511)]/35 bg-[var(--fs-inner-bg,#ffffff)] px-4 py-2.5 text-base text-[var(--fs-ink,#4a2511)] placeholder:text-[color:var(--fs-muted-ink,#9c7a5c)]/75 transition-colors focus:border-[var(--fs-ink,#4a2511)] focus:outline-none focus:ring-3 focus:ring-[color:var(--fs-cta,#f59e0b)]/40";
 
-export function ContactForm() {
+export interface ContactFormProps {
+  title?: string;
+  subtitle?: string;
+  submitLabel?: string;
+}
+
+export function ContactForm({
+  title = "Gửi tin nhắn",
+  subtitle = "Điền thông tin bên dưới, đội ngũ sẽ liên hệ lại với bạn.",
+  submitLabel = "Gửi tin nhắn",
+}: ContactFormProps) {
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
   const [error, setError] = useState<string | null>(null);
   const [submittedName, setSubmittedName] = useState<string | null>(null);
@@ -59,7 +69,16 @@ export function ContactForm() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex h-full flex-col rounded-3xl border-[3px] border-[#4a2511] bg-[#fff8eb] p-6 text-[#4a2511] shadow-[0_6px_0_#4a2511] sm:p-7">
+      <div
+        style={{
+          backgroundColor: "var(--fs-card-bg, #fff8eb)",
+          borderColor: "var(--fs-ink, #4a2511)",
+          color: "var(--fs-ink, #4a2511)",
+          borderRadius: "var(--fs-radius, 24px)",
+          boxShadow: "0 6px 0 var(--fs-ink, #4a2511)",
+        }}
+        className="flex h-full flex-col border-[3px] p-6 sm:p-7"
+      >
         {submittedName ? (
           <motion.div
             initial={{ opacity: 0, scale: 0.96 }}
@@ -86,9 +105,9 @@ export function ContactForm() {
         ) : (
           <form onSubmit={handleSubmit} noValidate className="flex flex-1 flex-col gap-3.5">
             <div>
-              <h2 className="text-2xl font-bold">Gửi tin nhắn</h2>
-              <p className="mt-1 text-base text-[#6b4423]">
-                Điền thông tin bên dưới, đội ngũ sẽ liên hệ lại với bạn.
+              <h2 className="text-2xl font-bold">{title}</h2>
+              <p className="mt-1 text-base" style={{ color: "var(--fs-muted-ink, #6b4423)" }}>
+                {subtitle}
               </p>
             </div>
 
@@ -162,10 +181,16 @@ export function ContactForm() {
 
             <Button
               type="submit"
-              className="mt-1 h-12 w-full cursor-pointer gap-2 rounded-full border-[3px] border-[#4a2511] bg-[#f59e0b] px-7 text-lg font-bold text-[#4a2511] shadow-[0_4px_0_#4a2511] transition-all hover:bg-[#fbbf24] active:translate-y-0.5 active:shadow-[0_2px_0_#4a2511]"
+              style={{
+                backgroundColor: "var(--fs-cta, #f59e0b)",
+                borderColor: "var(--fs-ink, #4a2511)",
+                color: "var(--fs-ink, #4a2511)",
+                boxShadow: "0 4px 0 var(--fs-ink, #4a2511)",
+              }}
+              className="mt-1 h-12 w-full cursor-pointer gap-2 rounded-full border-[3px] px-7 text-lg font-bold transition-all hover:brightness-105 active:translate-y-0.5"
             >
               <Send className="size-4" />
-              <span>Gửi tin nhắn</span>
+              <span>{submitLabel}</span>
             </Button>
           </form>
         )}

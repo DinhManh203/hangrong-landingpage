@@ -1,20 +1,14 @@
 import type { Metadata } from "next";
-import { CornerBushes } from "@/components/corner-bushes";
-import { Header } from "@/components/header";
-import { NewsFeed } from "@/components/news-feed";
+import { NewsView } from "@/components/views/news-view";
+import { getPublishedSiteConfig } from "@/lib/site-config-server";
 
 export const metadata: Metadata = {
   title: "Tin tức | Flavour Street",
   description:
-    "Cập nhật tin tức, nhật ký phát triển (Devlog) và các sự kiện mới nhất của Flavour Street.",
+    "Tin tức nổi bật, nhật ký phát triển (devlog) và cập nhật mới nhất từ trò chơi Flavour Street.",
 };
 
-export default function NewsPage() {
-  return (
-    <div className="relative flex min-h-screen flex-col overflow-hidden bg-linear-to-b from-[#0e4990] via-[#1c5ca1] to-[#68a7cd]">
-      <Header />
-      <NewsFeed />
-      <CornerBushes />
-    </div>
-  );
+export default async function NewsPage() {
+  const config = await getPublishedSiteConfig();
+  return <NewsView config={config} />;
 }
