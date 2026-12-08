@@ -11,19 +11,20 @@ import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
   { label: "Tổng quan", href: "/" },
-  { label: "Tin tức", href: "/#tin-tuc" },
-  { label: "Về chúng tôi", href: "/#ve-chung-toi" },
+  { label: "Tin tức", href: "/tin-tuc" },
+  { label: "Về chúng tôi", href: "/ve-chung-toi" },
   { label: "Liên hệ", href: "/lien-he" },
 ] as const;
 
 const GLASS_CONTROL_CLASS =
-  "group rounded-full border border-white/80 bg-black/10 text-white shadow-[0_1px_4px_rgba(0,0,0,0.25)] backdrop-blur-[2px] transition-all hover:-translate-y-0.5 hover:bg-white/20 hover:text-[#fde68a] active:translate-y-0 dark:hover:bg-white/20";
+  "group rounded-full border border-white/80 bg-[#082d5c]/55 text-white shadow-[0_1px_4px_rgba(0,0,0,0.25)] transition-all hover:-translate-y-0.5 hover:bg-white/20 hover:text-[#fde68a] active:translate-y-0 dark:hover:bg-white/20";
 
 export function Header() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [hoveredHref, setHoveredHref] = useState<string | null>(null);
-  const activeHref = pathname === "/lien-he" ? "/lien-he" : pathname === "/" ? "/" : null;
+  const activeHref =
+    NAV_LINKS.find((item) => !item.href.includes("#") && item.href === pathname)?.href ?? null;
   const highlightedHref = hoveredHref ?? activeHref;
 
   useEffect(() => {
@@ -51,7 +52,7 @@ export function Header() {
               width={324}
               height={160}
               loading="eager"
-              className="h-14 w-auto select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)] sm:h-16"
+              className="aspect-[324/160] h-14 w-auto select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)] sm:h-16"
             />
           </Link>
         </div>
@@ -83,7 +84,7 @@ export function Header() {
                       layoutId="header-nav-pill"
                       transition={{ type: "spring", stiffness: 380, damping: 30 }}
                       aria-hidden="true"
-                      className="absolute inset-0 -z-10 rounded-full border border-white/45 bg-white/15 shadow-[0_2px_10px_rgba(0,0,0,0.2)] backdrop-blur-[2px]"
+                      className="absolute inset-0 -z-10 rounded-full border border-white/45 bg-white/18 shadow-[0_2px_10px_rgba(0,0,0,0.2)]"
                     />
                   )}
                   <span className="relative z-10">{item.label}</span>
@@ -128,7 +129,7 @@ export function Header() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.16 }}
-            className="mx-5 mt-1 rounded-2xl border border-white/25 bg-[#0f293c]/88 p-3 shadow-xl backdrop-blur-md md:hidden"
+            className="mx-5 mt-1 rounded-2xl border border-white/25 bg-[#0f293c]/95 p-3 shadow-xl md:hidden"
           >
             <div className="flex flex-col gap-1">
               {NAV_LINKS.map((item) => (

@@ -16,11 +16,11 @@ import { cn } from "@/lib/utils";
 type PlaybackStatus = "stopped" | "loading" | "playing" | "paused" | "ended";
 
 const TRAILER_SRC = "/videos/rick_roll_.mp4";
-// Reveal right after PaperPlaneFlight's 5.0s flight exits off-screen
-const ENTRANCE_DELAY_MS = 5150;
+// Reveal right after PaperPlaneFlight's 4.4s flight exits off-screen
+const ENTRANCE_DELAY_MS = 4500;
 
 const CONTROL_BTN_CLASS =
-  "group size-9 sm:size-10 cursor-pointer rounded-full border border-white/75 bg-black/20 text-white shadow-[0_2px_8px_rgba(0,0,0,0.28)] backdrop-blur-[2px] transition-all hover:-translate-y-0.5 hover:bg-white/20 hover:text-[#fde68a] active:translate-y-0 dark:hover:bg-white/20";
+  "group size-9 sm:size-10 cursor-pointer rounded-full border border-white/75 bg-black/25 text-white shadow-[0_2px_8px_rgba(0,0,0,0.28)] transition-all hover:-translate-y-0.5 hover:bg-white/20 hover:text-[#fde68a] active:translate-y-0 dark:hover:bg-white/20";
 
 const SLIDER_CLASS =
   "h-2 cursor-pointer appearance-none rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fde68a] [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:bg-[#fde68a] [&::-webkit-slider-thumb]:shadow-[0_1px_5px_rgba(0,0,0,0.45)] [&::-webkit-slider-thumb]:transition-transform hover:[&::-webkit-slider-thumb]:scale-120 [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:bg-[#fde68a]";
@@ -246,7 +246,7 @@ export function TrailerPlayer() {
               "pointer-events-auto relative flex w-full flex-col overflow-hidden text-white focus:outline-none",
               isFullscreen
                 ? "size-full bg-black"
-                : "max-w-[580px] rounded-2xl border-2 border-white/80 bg-[#0d3e7a]/95 shadow-[0_20px_56px_rgba(4,22,48,0.52)] backdrop-blur-[3px] sm:rounded-3xl lg:max-w-[620px] 2xl:max-w-[760px]"
+                : "max-w-[580px] rounded-2xl border-2 border-white/80 bg-[#0d3e7a] shadow-[0_20px_56px_rgba(4,22,48,0.52)] sm:rounded-3xl lg:max-w-[620px] 2xl:max-w-[760px]"
             )}
           >
         <div
@@ -306,7 +306,7 @@ export function TrailerPlayer() {
                   type="button"
                   variant="ghost"
                   onClick={playVideo}
-                  className="group h-12 cursor-pointer gap-2.5 rounded-full border border-white/85 bg-black/25 px-7 text-lg font-bold tracking-[0.02em] text-white shadow-[0_4px_14px_rgba(0,0,0,0.45)] backdrop-blur-[2px] transition-all hover:scale-[1.03] hover:bg-white/20 hover:text-[#fde68a] active:scale-[0.98] sm:text-xl dark:hover:bg-white/20"
+                  className="group h-12 cursor-pointer gap-2.5 rounded-full border border-white/85 bg-[#0a2d5c]/80 px-7 text-lg font-bold tracking-[0.02em] text-white shadow-[0_4px_14px_rgba(0,0,0,0.45)] transition-all hover:scale-[1.03] hover:bg-white/20 hover:text-[#fde68a] active:scale-[0.98] sm:text-xl dark:hover:bg-white/20"
                 >
                   {status === "ended" ? (
                     <CartoonReplayIcon className="size-5" />

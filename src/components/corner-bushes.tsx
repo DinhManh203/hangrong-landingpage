@@ -1,13 +1,7 @@
 "use client";
 
-import { useRef } from "react";
-import {
-  MotionConfig,
-  motion,
-  useAnimationFrame,
-  useMotionValue,
-  useReducedMotion,
-} from "motion/react";
+import { useCallback, useEffect, useRef } from "react";
+import { MotionConfig, motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
@@ -38,11 +32,11 @@ const BUSHES: readonly BushPlacement[] = [
     width: 458,
     height: 346,
     side: "left",
-    delay: 0.08,
+    delay: 0.04,
     phase: 0.4,
     freqScale: 0.94,
     wrapperClass: "-bottom-3 -left-5 sm:-bottom-5 sm:-left-8 md:-bottom-6 md:-left-10",
-    boxClass: "w-36 sm:w-52 md:w-64 lg:w-72 xl:w-80 brightness-90",
+    boxClass: "w-36 sm:w-52 md:w-64 lg:w-72 xl:w-80 opacity-90",
   },
   {
     id: "left-front",
@@ -52,7 +46,7 @@ const BUSHES: readonly BushPlacement[] = [
     width: 681,
     height: 257,
     side: "left",
-    delay: 0.2,
+    delay: 0.1,
     phase: 1.9,
     freqScale: 1.03,
     wrapperClass:
@@ -67,11 +61,11 @@ const BUSHES: readonly BushPlacement[] = [
     width: 666,
     height: 329,
     side: "right",
-    delay: 0.12,
+    delay: 0.06,
     phase: 3.3,
     freqScale: 0.97,
     wrapperClass: "-bottom-3 -right-5 sm:-bottom-4 sm:-right-8 md:-bottom-6 md:-right-10",
-    boxClass: "w-44 sm:w-64 md:w-80 lg:w-96 xl:w-[420px] brightness-90",
+    boxClass: "w-44 sm:w-64 md:w-80 lg:w-96 xl:w-[420px] opacity-90",
   },
   {
     id: "right-front",
@@ -81,7 +75,7 @@ const BUSHES: readonly BushPlacement[] = [
     width: 683,
     height: 252,
     side: "right",
-    delay: 0.24,
+    delay: 0.12,
     phase: 4.8,
     freqScale: 1.06,
     wrapperClass:
@@ -90,58 +84,77 @@ const BUSHES: readonly BushPlacement[] = [
   },
 ];
 
-function BushItem({ bush }: { bush: BushPlacement }) {
+function BushItem({ bush, eager }: { bush: BushPlacement; eager: boolean }) {
   const reducedMotion = useReducedMotion();
   const fromLeft = bush.side === "left";
 
-  const rotate = useMotionValue(0);
-  const skewX = useMotionValue(0);
-  const x = useMotionValue(0);
-
+  const swayRef = useRef<HTMLDivElement | null>(null);
+  const rafIdRef = useRef(0);
+  const lastFrameRef = useRef<number | null>(null);
   const hoveredRef = useRef(false);
   const envelopeRef = useRef(0);
   const windTimeRef = useRef(0);
   const windBiasRef = useRef(0);
   const lastClientXRef = useRef<number | null>(null);
 
-  useAnimationFrame((_timestamp, delta) => {
-    if (reducedMotion) return;
+  // Run rAF only while hovered or settling back to rest instead of polling idle frames
+  const ensureAnimating = useCallback(() => {
+    if (reducedMotion || rafIdRef.current !== 0) return;
 
-    const dt = Math.min(delta, 50) / 1000;
-    const prevEnv = envelopeRef.current;
+    const step = (now: number) => {
+      const prev = lastFrameRef.current ?? now;
+      lastFrameRef.current = now;
+      const dt = Math.min(50, Math.max(0, now - prev)) / 1000;
+      const el = swayRef.current;
 
-    if (hoveredRef.current) {
-      envelopeRef.current = Math.min(1, prevEnv + dt / 0.55);
-    } else if (prevEnv > 0) {
-      envelopeRef.current = Math.max(0, prevEnv - dt / 0.95);
-    }
-
-    const e = envelopeRef.current;
-    if (e === 0) {
-      if (prevEnv !== 0) {
-        rotate.set(0);
-        skewX.set(0);
-        x.set(0);
+      if (!el) {
+        rafIdRef.current = 0;
+        lastFrameRef.current = null;
+        return;
       }
-      return;
-    }
 
-    // Smoothstep attack/release avoids any sudden start or cutoff
-    const ease = e * e * (3 - 2 * e);
-    windTimeRef.current += dt * bush.freqScale;
-    windBiasRef.current += (0 - windBiasRef.current) * Math.min(1, dt * 1.8);
+      if (hoveredRef.current) {
+        envelopeRef.current = Math.min(1, envelopeRef.current + dt / 0.55);
+      } else {
+        envelopeRef.current = Math.max(0, envelopeRef.current - dt / 0.95);
+      }
 
-    const t = windTimeRef.current;
-    const primary = Math.sin(t * 1.9 + bush.phase);
-    const secondary = Math.sin(t * 3.1 + bush.phase * 1.4 + 0.9);
-    const flutter = Math.sin(t * 6.7 + bush.phase * 2.2) * 0.22;
-    const wave = primary * 0.65 + secondary * 0.35 + flutter + windBiasRef.current;
+      const e = envelopeRef.current;
+      if (e === 0 && !hoveredRef.current) {
+        el.style.transform = "";
+        rafIdRef.current = 0;
+        lastFrameRef.current = null;
+        return;
+      }
 
-    // Anchor at bottom center so only upper/outer foliage sways cleanly
-    rotate.set(ease * wave * 1.45);
-    skewX.set(ease * wave * -1.25);
-    x.set(ease * (primary * 1.6 + secondary * 0.9));
-  });
+      const ease = e * e * (3 - 2 * e);
+      windTimeRef.current += dt * bush.freqScale;
+      windBiasRef.current += (0 - windBiasRef.current) * Math.min(1, dt * 1.8);
+
+      const t = windTimeRef.current;
+      const primary = Math.sin(t * 1.9 + bush.phase);
+      const secondary = Math.sin(t * 3.1 + bush.phase * 1.4 + 0.9);
+      const flutter = Math.sin(t * 6.7 + bush.phase * 2.2) * 0.22;
+      const wave = primary * 0.65 + secondary * 0.35 + flutter + windBiasRef.current;
+
+      const rot = ease * wave * 1.45;
+      const skew = ease * wave * -1.25;
+      const tx = ease * (primary * 1.6 + secondary * 0.9);
+      el.style.transform = `translate3d(${tx.toFixed(2)}px, 0, 0) rotate(${rot.toFixed(2)}deg) skewX(${skew.toFixed(2)}deg)`;
+
+      rafIdRef.current = requestAnimationFrame(step);
+    };
+
+    rafIdRef.current = requestAnimationFrame(step);
+  }, [bush.freqScale, bush.phase, reducedMotion]);
+
+  useEffect(() => {
+    return () => {
+      if (rafIdRef.current) {
+        cancelAnimationFrame(rafIdRef.current);
+      }
+    };
+  }, []);
 
   function handlePointerMove(clientX: number) {
     if (reducedMotion) return;
@@ -158,41 +171,41 @@ function BushItem({ bush }: { bush: BushPlacement }) {
     <motion.div
       initial={{
         opacity: 0,
-        x: fromLeft ? -72 : 72,
-        y: 44,
-        scale: 0.9,
-        rotate: fromLeft ? -3 : 3,
+        x: fromLeft ? -52 : 52,
+        y: 32,
+        scale: 0.94,
       }}
       animate={{
         opacity: 1,
         x: 0,
         y: 0,
         scale: 1,
-        rotate: 0,
       }}
       transition={{
         type: "spring",
-        stiffness: 95,
-        damping: 16,
+        stiffness: 160,
+        damping: 20,
         delay: bush.delay,
       }}
       style={{ transformOrigin: fromLeft ? "bottom left" : "bottom right" }}
       className={cn("absolute", bush.wrapperClass)}
     >
-      <motion.div
+      <div
+        ref={swayRef}
         onPointerEnter={(e) => {
           hoveredRef.current = true;
           lastClientXRef.current = e.clientX;
+          ensureAnimating();
         }}
         onPointerMove={(e) => handlePointerMove(e.clientX)}
         onPointerLeave={() => {
           hoveredRef.current = false;
           lastClientXRef.current = null;
+          ensureAnimating();
         }}
         style={{
           aspectRatio: `${bush.width} / ${bush.height}`,
           transformOrigin: "50% 100%",
-          ...(reducedMotion ? {} : { rotate, skewX, x }),
         }}
         className={cn("pointer-events-auto relative overflow-hidden", bush.boxClass)}
       >
@@ -201,22 +214,23 @@ function BushItem({ bush }: { bush: BushPlacement }) {
           alt=""
           width={SHEET_WIDTH}
           height={SHEET_HEIGHT}
-          loading="eager"
-          sizes="(max-width: 640px) 460px, (max-width: 1024px) 760px, 980px"
+          loading={eager ? "eager" : "lazy"}
+          decoding="async"
+          sizes="(max-width: 640px) 420px, (max-width: 1024px) 680px, 840px"
           className="pointer-events-none absolute max-w-none select-none"
           style={{
             width: `${(SHEET_WIDTH / bush.width) * 100}%`,
-            height: "auto",
+            height: `${(SHEET_HEIGHT / bush.height) * 100}%`,
             left: `${-(bush.minX / bush.width) * 100}%`,
             top: `${-(bush.minY / bush.height) * 100}%`,
           }}
         />
-      </motion.div>
+      </div>
     </motion.div>
   );
 }
 
-export function CornerBushes() {
+export function CornerBushes({ eager = false }: { eager?: boolean }) {
   return (
     <MotionConfig reducedMotion="user">
       <div
@@ -224,7 +238,7 @@ export function CornerBushes() {
         className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-64 overflow-hidden select-none sm:h-80"
       >
         {BUSHES.map((bush) => (
-          <BushItem key={bush.id} bush={bush} />
+          <BushItem key={bush.id} bush={bush} eager={eager} />
         ))}
       </div>
     </MotionConfig>

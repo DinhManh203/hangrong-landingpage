@@ -44,6 +44,8 @@ declare module "react" {
   }
 }
 
+let hasPlayedIntro = false;
+
 function setSakugaCanvasOpacity(opacity: string, transition = "") {
   const canvas = document.querySelector<HTMLCanvasElement>("canvas.sakuga-fx");
   if (!canvas) return;
@@ -52,7 +54,9 @@ function setSakugaCanvasOpacity(opacity: string, transition = "") {
 }
 
 export function LoadingScreen({ children }: { children?: ReactNode }) {
-  const [phase, setPhase] = useState<"loading" | "clearing" | "done">("loading");
+  const [phase, setPhase] = useState<"loading" | "clearing" | "done">(() =>
+    hasPlayedIntro ? "done" : "loading"
+  );
   const [riderHidden, setRiderHidden] = useState(false);
   const [scriptReady, setScriptReady] = useState(false);
   const progressRef = useRef<SakugaProgressElement | null>(null);
@@ -66,37 +70,48 @@ export function LoadingScreen({ children }: { children?: ReactNode }) {
   const startExitSequence = useCallback(() => {
     if (completedRef.current) return;
     completedRef.current = true;
+    hasPlayedIntro = true;
     setRiderHidden(true);
     setPhase("clearing");
-    setSakugaCanvasOpacity("0", "opacity 260ms ease-out");
+    setSakugaCanvasOpacity("0", "opacity 220ms ease-out");
 
     setTimeout(() => {
       window.SakugaFX?.clear?.();
       setSakugaCanvasOpacity("", "");
       setPhase("done");
-    }, 280);
+    }, 220);
   }, []);
 
-  // Sync the scooter rider position with SakugaProgress's smoothed internal progress
+  // Sync the scooter rider position with cached track travel width so rAF triggers zero reflows
   useEffect(() => {
     if (!visible) return;
     let rafId = 0;
+    const track = riderTrackRef.current;
+    const rider = riderRef.current;
+    let maxTravel = 0;
+    let trackW = 0;
+    let riderW = 128;
+
+    const ro =
+      track && rider
+        ? new ResizeObserver((entries) => {
+            for (const entry of entries) {
+              if (entry.target === track) trackW = entry.contentRect.width;
+              if (entry.target === rider) riderW = entry.contentRect.width;
+            }
+            maxTravel = Math.max(0, trackW - riderW);
+          })
+        : null;
+    if (ro && track && rider) {
+      ro.observe(track);
+      ro.observe(rider);
+    }
 
     const syncRider = () => {
       const el = progressRef.current as (SakugaProgressElement & { p?: number }) | null;
-      const track = riderTrackRef.current;
-      const rider = riderRef.current;
-
-      if (el && track && rider) {
-        const rawP =
-          typeof el.p === "number"
-            ? el.p
-            : Number(
-                el.shadowRoot?.querySelector('[role="progressbar"]')?.getAttribute("aria-valuenow") ??
-                  0
-              ) / 100;
+      if (el) {
+        const rawP = typeof el.p === "number" ? el.p : 0;
         const clamped = Math.max(0, Math.min(1, rawP));
-        const maxTravel = Math.max(0, track.clientWidth - rider.clientWidth);
         riderX.set(clamped * maxTravel);
       }
 
@@ -104,7 +119,10 @@ export function LoadingScreen({ children }: { children?: ReactNode }) {
     };
 
     rafId = requestAnimationFrame(syncRider);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      ro?.disconnect();
+    };
   }, [riderX, visible]);
 
   useEffect(() => {
@@ -121,7 +139,7 @@ export function LoadingScreen({ children }: { children?: ReactNode }) {
       setRiderHidden(true);
       holdTimer = setTimeout(() => {
         if (!cancelled) startExitSequence();
-      }, 900);
+      }, 420);
     };
 
     el.addEventListener("sakuga:done", handleDone);
@@ -131,10 +149,10 @@ export function LoadingScreen({ children }: { children?: ReactNode }) {
       if (cancelled || typeof el.set !== "function") return;
 
       const startedAt = performance.now();
-      el.set(0.28);
+      el.set(0.32);
 
-      stepTimers.push(setTimeout(() => !cancelled && el.set(0.58), 400));
-      stepTimers.push(setTimeout(() => !cancelled && el.set(0.84), 900));
+      stepTimers.push(setTimeout(() => !cancelled && el.set(0.64), 240));
+      stepTimers.push(setTimeout(() => !cancelled && el.set(0.88), 520));
 
       const waitForDocument =
         document.readyState === "complete"
@@ -145,7 +163,7 @@ export function LoadingScreen({ children }: { children?: ReactNode }) {
 
       await Promise.all([waitForDocument, document.fonts?.ready ?? Promise.resolve()]);
       const elapsed = performance.now() - startedAt;
-      const remaining = Math.max(0, 1450 - elapsed);
+      const remaining = Math.max(0, 850 - elapsed);
 
       stepTimers.push(
         setTimeout(() => {
@@ -161,7 +179,7 @@ export function LoadingScreen({ children }: { children?: ReactNode }) {
     // Safety guard so a slow/blocked resource never locks the overlay
     const fallbackTimer = setTimeout(() => {
       if (!cancelled) startExitSequence();
-    }, 7000);
+    }, 5500);
 
     return () => {
       cancelled = true;
@@ -233,13 +251,13 @@ export function LoadingScreen({ children }: { children?: ReactNode }) {
                         className="size-full"
                       >
                         <Image
-                          src="/gif/loading-rider-transparent.gif"
+                          src="/gif/loading-rider-transparent.webp"
                           alt="Nhân vật đang lái xe máy giao hàng"
-                          width={424}
-                          height={424}
+                          width={256}
+                          height={256}
                           unoptimized
                           loading="eager"
-                          className="size-full object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.22)]"
+                          className="size-full object-contain"
                         />
                       </motion.div>
                     )}
@@ -251,6 +269,7 @@ export function LoadingScreen({ children }: { children?: ReactNode }) {
                 ref={progressRef}
                 label="Đang tải Flavour Street"
                 done-label="Sẵn sàng!"
+                className="block min-h-[168px] w-full"
                 style={{ "--sk-progress-width": "100%" } as CSSProperties}
               />
             </motion.div>
